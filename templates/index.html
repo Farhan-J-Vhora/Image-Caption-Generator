@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Caption Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(139, 0, 0, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(165, 42, 42, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(220, 20, 60, 0.08) 0%, transparent 50%),
+                linear-gradient(135deg, #0d0d0d 0%, #1a1a1a 50%, #0f0f0f 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated background particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 1.5px;
+            height: 1.5px;
+            background: linear-gradient(45deg, #ffffff, #e5e5e5, #c0c0c0);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+            opacity: 0.7;
+            box-shadow: 
+                0 0 4px #ffffff,
+                0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.3; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 0.6; }
+        }
+
+        @keyframes float {
+            0%, 100% { 
+                transform: translateY(0px) rotate(0deg); 
+                opacity: 0.5;
+                filter: brightness(1);
+            }
+            50% { 
+                transform: translateY(-15px) rotate(180deg); 
+                opacity: 1;
+                filter: brightness(1.5);
+            }
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #8b0000 0%, #a52a2a 50%, #dc143c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0a0a0;
+            font-weight: 400;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Upload area */
+        .upload-area {
+            background: linear-gradient(145deg, #1f1f1f 0%, #2a2a2a 100%);
+            border: 2px dashed #ff0000;
+            border-radius: 20px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .upload-area:hover {
+            border-color: #ff3333;
+            background: linear-gradient(145deg, #2a2a2a 0%, #333333 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255, 0, 0, 0.2);
+        }
+
+        .upload-area.dragover {
+            border-color: #ff3333;
+            background: linear-gradient(145deg, #2a2a2a 0%, #333333 100%);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #ff0000;
+            margin-bottom: 1rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        .upload-text {
+            font-size: 1.3rem;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .upload-hint {
+            color: #888888;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Button */
+        .generate-btn {
+            background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 0 auto;
+            display: block;
+            opacity: 0.6;
+            transform: scale(0.95);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .generate-btn:enabled {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .generate-btn:enabled:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 15px 35px rgba(255, 0, 0, 0.4);
+        }
+
+        .generate-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid #ff0000;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Result area */
+        .result-area {
+            margin-top: 2rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .result-area.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .image-container {
+            background: linear-gradient(145deg, #1f1f1f 0%, #2a2a2a 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            border: 1px solid #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .result-image {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            object-fit: contain;
+        }
+
+        .caption-container {
+            background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .caption-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .caption-text {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: white;
+            line-height: 1.4;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Error styling */
+        .error {
+            background: linear-gradient(135deg, #ff4757 0%, #ff3742 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+            text-align: center;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Hidden file input */
+        .hidden-input {
+            display: none;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .title {
+                font-size: 2.8rem;
+            }
+
+            .upload-area {
+                padding: 2rem 1rem;
+            }
+
+            .upload-icon {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated background -->
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="title">AI Caption Generator</h1>
+            <p class="subtitle">Drop an image and let AI describe it with magic!</p>
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📸</div>
+            <div class="upload-text">Drop your image here</div>
+            <div class="upload-hint">or click to browse • JPG, PNG supported</div>
+            <input type="file" id="fileInput" class="hidden-input" accept="image/*">
+        </div>
+
+        <button class="generate-btn" id="generateBtn" disabled>
+            Generate Caption
+        </button>
+
+        <div class="result-area" id="resultArea">
+            <div class="image-container">
+                <img id="resultImage" class="result-image" style="display: none;">
+            </div>
+            <div class="caption-container">
+                <div class="caption-label">AI Generated Caption</div>
+                <div class="caption-text" id="captionText"></div>
+            </div>
+        </div>
+
+        <div id="errorArea"></div>
+    </div>
+
+    <script>
+        // Create animated background particles
+        function createParticles() {
+            const particles = document.getElementById('particles');
+            const particleCount = 25;
+
+            // Create white silver shiny particles
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 4 + 4) + 's';
+                particles.appendChild(particle);
+            }
+
+            // Create star-like silver sprinkles
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                const starType = Math.random();
+                
+                if (starType < 0.7) {
+                    // Regular twinkling stars (70%)
+                    star.className = 'glitter';
+                } else if (starType < 0.9) {
+                    // Larger bright stars (20%)
+                    star.className = 'glitter-large';
+                } else {
+                    // Cross-shaped stars (10%)
+                    star.className = 'glitter-cross';
+                }
+                
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 5 + 's';
+                
+                // Vary animation speeds for more natural look
+                const twinkleSpeed = Math.random() * 2 + 3;
+                const floatSpeed = Math.random() * 5 + 10;
+                star.style.animationDuration = `${twinkleSpeed}s, ${floatSpeed}s`;
+                
+                particles.appendChild(star);
+            }
+        }
+
+        // Initialize particles
+        createParticles();
+
+        // File handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const resultArea = document.getElementById('resultArea');
+        const resultImage = document.getElementById('resultImage');
+        const captionText = document.getElementById('captionText');
+        const errorArea = document.getElementById('errorArea');
+
+        let selectedFile = null;
+
+        // Upload area click handler
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // File input change handler
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // Handle selected file
+        function handleFile(file) {
+            if (!file) return;
+
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+                showError('Please select a valid image file.');
+                return;
+            }
+
+            selectedFile = file;
+            generateBtn.disabled = false;
+            
+            // Update upload area text
+            uploadArea.querySelector('.upload-text').textContent = file.name;
+            uploadArea.querySelector('.upload-hint').textContent = 'File selected • Click generate to continue';
+            
+            clearError();
+        }
+
+        // Generate caption
+        generateBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<div class="spinner"></div>Generating...';
+            
+            clearError();
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+
+            try {
+                const response = await fetch('/generate_caption', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Show result
+                    resultImage.src = data.image;
+                    resultImage.style.display = 'block';
+                    captionText.textContent = data.caption;
+                    resultArea.classList.add('show');
+                    
+                    // Smooth scroll to result
+                    resultArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    showError(data.error || 'Failed to generate caption');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to generate caption. Please try again.');
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = 'Generate Caption';
+            }
+        });
+
+        // Error handling
+        function showError(message) {
+            errorArea.innerHTML = `<div class="error">${message}</div>`;
+        }
+
+        function clearError() {
+            errorArea.innerHTML = '';
+        }
+
+        // Reset functionality
+        function resetUpload() {
+            selectedFile = null;
+            generateBtn.disabled = true;
+            uploadArea.querySelector('.upload-text').textContent = 'Drop your image here';
+            uploadArea.querySelector('.upload-hint').textContent = 'or click to browse • JPG, PNG supported';
+            resultArea.classList.remove('show');
+            clearError();
+        }
+    </script>
+</body>
+</html>
+
